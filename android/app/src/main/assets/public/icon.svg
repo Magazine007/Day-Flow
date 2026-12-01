@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="dfBgGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#133870" />
+      <stop offset="100%" stop-color="#0B1F44" />
+    </linearGradient>
+    <linearGradient id="dfSunGrad" x1="60" y1="22" x2="60" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE169" />
+      <stop offset="55%" stop-color="#FDB813" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+    <linearGradient id="dfWaveGrad" x1="25" y1="54" x2="96" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#0F2C59" stop-opacity="0.95" />
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#dfBgGrad)" />
+  <g stroke="#FDB813" stroke-width="5.2" stroke-linecap="round">
+    <line x1="60" y1="14" x2="60" y2="24" transform="rotate(-75 60 58)" />
+    <line x1="60" y1="14" x2="60" y2="24" transform="rotate(-52 60 58)" />
+    <line x1="60" y1="14" x2="60" y2="24" transform="rotate(-30 60 58)" />
+    <line x1="60" y1="14" x2="60" y2="24" transform="rotate(-10 60 58)" />
+    <line x1="60" y1="14" x2="60" y2="24" transform="rotate(10 60 58)" />
+    <line x1="60" y1="14" x2="60" y2="24" transform="rotate(30 60 58)" />
+    <line x1="60" y1="14" x2="60" y2="24" transform="rotate(52 60 58)" />
+    <line x1="60" y1="14" x2="60" y2="24" transform="rotate(75 60 58)" />
+  </g>
+  <circle cx="60" cy="56" r="24" fill="url(#dfSunGrad)" />
+  <path
+    d="M27 65C41 55 56 54 71 63C80 68 88 67 96 62C93 80 78 92 60 92C42 92 29 80 27 65Z"
+    fill="url(#dfWaveGrad)"
+  />
+  <path
+    d="M36 62L52.5 78.5L88 43"
+    stroke="#FFFFFF"
+    stroke-width="12.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

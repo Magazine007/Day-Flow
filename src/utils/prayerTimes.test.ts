@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildGpsLocationFromCoords,
   calculateEgyptPrayerTimes,
+  calculateLocationPrayerTimes,
   formatCountdownSeconds,
   getGreetingAndZikr,
   getNextPrayerInfo,
+  getTimeZoneUtcOffsetHours,
 } from './prayerTimes';
 
 test('calculateEgyptPrayerTimes returns 5 ordered prayers for Cairo and Suez', () => {
@@ -61,4 +64,89 @@ test('getGreetingAndZikr returns distinct greetings and non-empty Azkar for all 
     assert.ok(info.azkar.length >= 2);
   }
   assert.equal(periods.size, 5);
+});
+
+test('calculateLocationPrayerTimes includes non-obligatory Sunrise and getNextPrayerInfo skips it', () => {
+  const schedule = calculateLocationPrayerTimes({
+    latitude: 30.0444,
+    longitude: 31.2357,
+    timeZone: 'Africa/Cairo',
+    year: 2026,
+    month: 11,
+    day: 29,
+    utcOffsetHours: 2,
+    methodId: 'egypt',
+    asrMethod: 'shafi',
+  });
+
+  assert.equal(schedule.length, 6);
+  assert.deepEqual(
+    schedule.map((s) => s.id),
+    ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha']
+  );
+  const sunrise = schedule.find((s) => s.id === 'sunrise')!;
+  assert.equal(sunrise.isObligatoryPrayer, false);
+
+  // Just after Fajr (before Sunrise): next obligatory prayer must be Dhuhr, not Sunrise
+  const fajr = schedule.find((s) => s.id === 'fajr')!;
+  const next = getNextPrayerInfo(schedule, (fajr.minutesFromMidnight + 5) * 60);
+  assert.equal(next.prayer.id, 'dhuhr');
+});
+
+test('Umm Al-Qura sets Isha 90 min after Maghrib and Hanafi Asr is later than Shafi Asr', () => {
+  const shafi = calculateLocationPrayerTimes({
+    latitude: 21.3891,
+    longitude: 39.8579,
+    timeZone: 'Asia/Riyadh',
+    year: 2026,
+    month: 6,
+    day: 15,
+    methodId: 'umm_al_qura',
+    asrMethod: 'shafi',
+  });
+  const hanafi = calculateLocationPrayerTimes({
+    latitude: 21.3891,
+    longitude: 39.8579,
+    timeZone: 'Asia/Riyadh',
+    year: 2026,
+    month: 6,
+    day: 15,
+    methodId: 'umm_al_qura',
+    asrMethod: 'hanafi',
+  });
+
+  const maghrib = shafi.find((p) => p.id === 'maghrib')!;
+  const isha = shafi.find((p) => p.id === 'isha')!;
+  assert.equal(isha.minutesFromMidnight - maghrib.minutesFromMidnight, 90);
+
+  const asrShafi = shafi.find((p) => p.id === 'asr')!;
+  const asrHanafi = hanafi.find((p) => p.id === 'asr')!;
+  assert.ok(asrHanafi.minutesFromMidnight > asrShafi.minutesFromMidnight + 30);
+});
+
+test('getTimeZoneUtcOffsetHours handles standard vs DST automatically across regions', () => {
+  const winterLondon = getTimeZoneUtcOffsetHours('Europe/London', new Date(Date.UTC(2026, 0, 15, 12, 0)));
+  const summerLondon = getTimeZoneUtcOffsetHours('Europe/London', new Date(Date.UTC(2026, 6, 15, 12, 0)));
+  assert.equal(winterLondon, 0);
+  assert.equal(summerLondon, 1);
+
+  const winterCairo = getTimeZoneUtcOffsetHours('Africa/Cairo', new Date(Date.UTC(2026, 0, 15, 12, 0)));
+  const summerCairo = getTimeZoneUtcOffsetHours('Africa/Cairo', new Date(Date.UTC(2026, 6, 15, 12, 0)));
+  assert.equal(winterCairo, 2);
+  assert.equal(summerCairo, 3);
+});
+
+test('buildGpsLocationFromCoords detects nearest city or distant coordinates accurately', () => {
+  const nearMakkah = buildGpsLocationFromCoords(21.4225, 39.8262, 'Asia/Riyadh');
+  assert.equal(nearMakkah.mode, 'gps');
+  if (nearMakkah.mode === 'gps') {
+    assert.equal(nearMakkah.nearestCityId, 'makkah');
+    assert.ok(nearMakkah.labelAr.includes('مكة المكرمة'));
+  }
+
+  const distant = buildGpsLocationFromCoords(35.6762, 139.6503, 'Asia/Tokyo');
+  assert.equal(distant.mode, 'gps');
+  if (distant.mode === 'gps') {
+    assert.equal(distant.timeZone, 'Asia/Tokyo');
+  }
 });

@@ -1,25 +1,22 @@
 import { useMemo, useState } from 'react';
-import {
-  ChevronDown,
-  CloudSun,
-  HandHeart,
-  Lightbulb,
-  MoonStar,
-  RefreshCw,
-  Sparkles,
-  Sun,
-} from 'lucide-react';
+import { ChevronDown, CloudSun, Compass, HandHeart, Lightbulb, MoonStar, RefreshCw, Sparkles, Sun } from 'lucide-react';
+import { FollowUpAnalysis, FollowUpPrompt } from '../utils/companionPlanner';
 import { FutureImpactStats } from '../utils/dayFlowLogic';
 import {
   buildSmartPeriodBundle,
   SmartTabKind,
 } from '../utils/smartRecommendations';
-import { playNavSound } from '../utils/soundEngine';
+import { playNavSound, playPopSound } from '../utils/soundEngine';
 import { MosquePalmSilhouette } from './DayFlowBrandArt';
 
 interface SmartRecommendationCardProps {
   egyptHours: number;
   impactStats: FutureImpactStats;
+  followUp?: FollowUpAnalysis;
+  planApproved?: boolean;
+  onOpenCompanion?: () => void;
+  onHandlePromptAction?: (prompt: FollowUpPrompt) => void;
+  onSnoozePrompts?: () => void;
 }
 
 const MODE_TABS: Array<{ id: SmartTabKind; label: string; Icon: typeof Sparkles }> = [
@@ -32,6 +29,11 @@ const MODE_TABS: Array<{ id: SmartTabKind; label: string; Icon: typeof Sparkles 
 export function SmartRecommendationCard({
   egyptHours,
   impactStats,
+  followUp,
+  planApproved,
+  onOpenCompanion,
+  onHandlePromptAction,
+  onSnoozePrompts,
 }: SmartRecommendationCardProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const [activeTab, setActiveTab] = useState<SmartTabKind>('recommendation');
@@ -203,6 +205,77 @@ export function SmartRecommendationCard({
                   {currentItem.bodyAr}
                 </p>
               </div>
+
+              {followUp && (
+                <div
+                  data-testid="home-companion-bridge"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200/80 bg-white/95 px-4 py-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    {followUp.activePrompt ? (
+                      <>
+                        <p className="text-xs font-bold text-[#B45309]">
+                          {followUp.activePrompt.titleAr}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-600">
+                          {followUp.activePrompt.messageAr}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-xs font-bold text-[#0F2C59]">
+                          المساعد الشخصي · {planApproved ? 'خطة اليوم معتمدة' : 'خطة مقترحة جاهزة للمراجعة'}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-600 tabular-nums">
+                          توازن اليوم {followUp.summary.completionRate}% · {followUp.summary.overdueCount} متأخرة · {followUp.summary.conflictCount} تعارض
+                        </p>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {followUp.activePrompt && onHandlePromptAction && (
+                      <button
+                        type="button"
+                        data-testid="home-prompt-action"
+                        onClick={() => {
+                          playPopSound();
+                          onHandlePromptAction(followUp.activePrompt!);
+                        }}
+                        className="min-h-[38px] rounded-xl bg-[#10B981] px-3 text-xs font-bold text-white hover:bg-[#059669]"
+                      >
+                        {followUp.activePrompt.actionLabelAr}
+                      </button>
+                    )}
+                    {followUp.activePrompt && onSnoozePrompts && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playNavSound();
+                          onSnoozePrompts();
+                        }}
+                        className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 hover:text-[#0F2C59]"
+                      >
+                        غفوة ساعة
+                      </button>
+                    )}
+                    {onOpenCompanion && (
+                      <button
+                        type="button"
+                        data-testid="open-smart-companion-btn"
+                        onClick={() => {
+                          playNavSound();
+                          onOpenCompanion();
+                        }}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#0F2C59] px-3.5 text-xs font-bold text-white hover:bg-[#173E7A]"
+                      >
+                        <Compass className="h-3.5 w-3.5 text-[#FDB813]" aria-hidden="true" />
+                        <span>خطة اليوم والمساعد</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

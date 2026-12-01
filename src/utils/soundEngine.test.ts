@@ -23,8 +23,17 @@ test('ADHAN_MP3_URL and unified media track playback are safe in Node environmen
     playAlertSound();
     const startedAyah = soundEngine.startQuranAyah(QURAN_VERSES[0].audioUrl);
     assert.equal(startedAyah, false);
-    const startedTrack = soundEngine.startTrack('https://archive.org/download/Sama3almelouk_yahoo_20160525/%D8%A3%D8%BA%D9%8A%D8%A8.mp3');
+    const startedTrack = soundEngine.startTrack(
+      'https://archive.org/download/Sama3almelouk_yahoo_20160525/%D8%A3%D8%BA%D9%8A%D8%A8.mp3',
+      { initialTimeSeconds: 25, volume: 0.6 }
+    );
     assert.equal(startedTrack, false);
+    soundEngine.setTrackVolume(0.7);
+    assert.equal(soundEngine.getTrackVolume(), 0.7);
+    assert.equal(soundEngine.pauseTrack(), false);
+    assert.equal(soundEngine.resumeTrack(), false);
+    assert.equal(soundEngine.isTrackPaused(), true);
+    assert.equal(soundEngine.getTrackCurrentTime(), 0);
     soundEngine.seekTrack(12);
     soundEngine.stopTrack();
     soundEngine.stopQuranAyah();

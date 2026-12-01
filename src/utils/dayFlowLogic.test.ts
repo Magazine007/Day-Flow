@@ -1,9 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  addDaysToDateKey,
   calculateFutureImpact,
+  createInitialTasks,
   DailyTask,
   filterTasks,
+  INITIAL_COMPLETED_PRAYERS,
+  migrateStoredTasks,
+  partitionTasksByDate,
   validateTaskInput,
 } from './dayFlowLogic';
 import { PrayerId } from './prayerTimes';
@@ -77,4 +82,65 @@ test('filterTasks returns all or category-filtered tasks', () => {
   assert.equal(filterTasks(sampleTasks, 'all').length, 2);
   assert.equal(filterTasks(sampleTasks, 'prayer').length, 1);
   assert.equal(filterTasks(sampleTasks, 'goal').length, 0);
+});
+
+test('first-run defaults never pre-mark prayers or tasks as completed', () => {
+  for (const val of Object.values(INITIAL_COMPLETED_PRAYERS)) {
+    assert.equal(val, false);
+  }
+  const initTasks = createInitialTasks('2026-11-29');
+  assert.ok(initTasks.length > 0);
+  for (const task of initTasks) {
+    assert.equal(task.completed, false);
+    assert.equal(task.dueDate, '2026-11-29');
+  }
+});
+
+test('migrateStoredTasks preserves legacy tasks and partitionTasksByDate separates yesterday, today, and tomorrow', () => {
+  const legacyRaw = [
+    {
+      id: 'legacy-1',
+      title: 'مهمة من أمس',
+      category: 'general',
+      targetTime: '08:00',
+      priority: 'high',
+      notes: '',
+      completed: false,
+      createdAt: 100,
+      dueDate: '2026-11-28',
+    },
+    {
+      id: 'legacy-2',
+      title: 'مهمة قديمة بدون تاريخ',
+      category: 'goal',
+      targetTime: '',
+      priority: 'medium',
+      notes: '',
+      completed: false,
+      createdAt: 200,
+    },
+    {
+      id: 'future-1',
+      title: 'مهمة للغد',
+      category: 'general',
+      targetTime: '10:00',
+      priority: 'normal',
+      notes: '',
+      completed: false,
+      createdAt: 300,
+      dueDate: addDaysToDateKey('2026-11-29', 1),
+    },
+  ];
+
+  const migrated = migrateStoredTasks(legacyRaw, '2026-11-29');
+  assert.equal(migrated.length, 3);
+  assert.equal(migrated[1].dueDate, '2026-11-29');
+
+  const partitioned = partitionTasksByDate(migrated, '2026-11-29');
+  assert.equal(partitioned.previousOverdueTasks.length, 1);
+  assert.equal(partitioned.previousOverdueTasks[0].id, 'legacy-1');
+  assert.equal(partitioned.todayTasks.length, 1);
+  assert.equal(partitioned.todayTasks[0].id, 'legacy-2');
+  assert.equal(partitioned.tomorrowTasks.length, 1);
+  assert.equal(partitioned.tomorrowTasks[0].id, 'future-1');
 });

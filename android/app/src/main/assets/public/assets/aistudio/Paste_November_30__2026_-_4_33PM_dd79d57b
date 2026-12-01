@@ -1,0 +1,931 @@
+# DAYFLOW — PHASE 3 IMPLEMENTATION MASTER PROMPT
+## Unified Worship & Spirituality Center — Complete Functional Integration
+
+You are continuing the existing DAYFLOW project.
+
+Phase 1 (Project Protection & Targeted Hardening) and Phase 2 (Global Quran Player & Four-Page Navigation Foundation) have been accepted.
+
+You are explicitly authorized to implement **Phase 3 only**.
+
+Your objective is to transform the existing Worship section into a complete, integrated, interactive, persistent Worship & Spirituality Center.
+
+This is NOT a request to create a collection of static screens, decorative cards, placeholder buttons, or text-only sections.
+
+Every implemented feature must work with real application state, actual user interactions, persistent records, and the existing DAYFLOW architecture.
+
+---
+
+# PART 0 — NON-NEGOTIABLE EXECUTION RULES
+
+## 0.1 Preserve the Existing System
+
+The current project is the source of truth.
+
+Do not replace the application architecture or create a parallel application.
+
+Preserve:
+- React/Vite/TypeScript architecture.
+- Existing four-page navigation:
+  - home
+  - planning
+  - worship
+  - zad
+- Existing `dayflow_store_v2` storage and Phase 1 persistence/concurrency protections.
+- Existing state management and reducer patterns.
+- Existing Global Quran Player from Phase 2.
+- Existing localization and visual design conventions.
+- Existing functionality from `WorshipAzkarView.tsx` and `SpiritualAudioView.tsx`, except functionality explicitly identified as unsafe, broken, duplicated, or requiring replacement.
+
+Do not introduce a new backend, cloud dependency, paid service, or mandatory external API.
+
+Keep the application usable offline wherever the existing architecture allows it.
+
+Do not introduce a new storage system that competes with the existing source of truth.
+
+## 0.2 Mandatory Pre-Implementation Protection
+
+Before modifying any project file:
+
+1. Inspect the current project state and Git status.
+2. Identify the actual project root and existing backup directory.
+3. Create a NEW complete pre-Phase-3 backup in a permanent project workspace location, not `/tmp`.
+4. Exclude:
+   - the backup output directory itself;
+   - `node_modules`;
+   - `dist`;
+   - other generated build artifacts that are not required for source recovery.
+5. Generate a SHA-256 checksum.
+6. Verify the checksum.
+7. Extract the archive into a separate temporary verification directory.
+8. Verify that the restored source files match the pre-Phase-3 workspace.
+9. Confirm that the backup is readable and recoverable.
+10. Preserve the original Stage 1 backup without replacing or modifying it.
+
+If any backup verification fails, STOP before editing.
+
+Do not claim that a backup is restorable unless isolated extraction and comparison have actually succeeded.
+
+## 0.3 Inspect Before Designing
+
+Before implementation, inspect the actual code and identify:
+
+- `WorshipAzkarView.tsx`
+- `SpiritualAudioView.tsx`
+- `worshipData.ts` or the actual existing equivalent.
+- `dailyContentDb` or its actual equivalent.
+- `dayFlowStore.ts`
+- Existing reducer actions and state validation.
+- Existing task, schedule, reminder, and daily-log structures.
+- Existing Quran player state and APIs.
+- Existing audio engine.
+- Existing localization and theme conventions.
+- Existing tests.
+
+Do not assume file names, functions, data structures, or capabilities without inspecting them.
+
+Produce a concise internal implementation map before editing.
+
+For every proposed change, identify:
+- Existing component or data source.
+- Required modification.
+- Existing functionality that must be preserved.
+- How the new behavior connects to the current store.
+
+Do not stop after producing a plan. Continue with the authorized Phase 3 implementation once the pre-implementation checks pass.
+
+## 0.4 Scope Restriction
+
+Implement Phase 3 only.
+
+Do not:
+- Redesign Home.
+- Implement the Planning Workspace.
+- Rebuild Zad Al-Yawm.
+- Modify the four-page navigation architecture.
+- Rebuild the Global Quran Player.
+- Start Phase 4, 5, or 6.
+- Perform unrelated refactoring.
+- Remove working features merely to simplify implementation.
+
+If a small shared change is technically necessary, explain why and keep it minimal.
+
+---
+
+# PART 1 — PRODUCT OBJECTIVE
+
+Create one unified destination:
+
+**Worship & Spirituality Center**
+
+It should combine and upgrade the existing:
+- Worship and Azkar functionality.
+- Spiritual audio functionality.
+- Verified daily worship content.
+- Prayer and optional worship tracking.
+- Quran memorization and revision planning.
+- Existing Global Quran Player integration.
+
+The result must feel like one coherent product, not two old pages placed next to each other.
+
+The center should help users:
+1. Perform and track obligatory worship.
+2. Track optional worship without pressure.
+3. Maintain daily Azkar and Dua routines.
+4. Practice Tasbih with reliable counters.
+5. Record fasting.
+6. Track Qiyam and night worship.
+7. Plan Quran memorization and revision.
+8. Access spiritual audio and the global Quran player.
+9. Review their real progress over time.
+
+All tracking must be optional where the worship itself is optional.
+
+Never use guilt, shame, punishment, or fabricated spiritual judgments.
+
+---
+
+# PART 2 — UNIFIED INFORMATION ARCHITECTURE
+
+Create a clear internal navigation structure inside the existing `worship` page.
+
+Suggested sections:
+
+1. Overview — Worship Dashboard.
+2. Obligatory Prayers.
+3. Rawatib & Nawafil.
+4. Fasting.
+5. Azkar & Dua.
+6. Tasbih.
+7. Qiyam & Night Worship.
+8. Quran Memorization & Revision.
+9. Spiritual Audio & Asma Allah Al-Husna.
+
+You may use internal tabs, segmented navigation, section navigation, or another layout consistent with the existing application.
+
+Important:
+- These are internal sections, not new primary application pages.
+- The application must still have exactly four primary destinations.
+- The global Quran player remains a global utility, not an additional page.
+- The interface must remain usable on mobile and desktop.
+- Do not place all nine sections into one excessively long, confusing page.
+
+Build a meaningful dashboard that summarizes the most relevant information and provides direct access to the detailed sections.
+
+---
+
+# PART 3 — WORSHIP DASHBOARD
+
+Create a functional overview, not a static inspirational screen.
+
+It should display actual data from the existing store:
+
+- Today's five obligatory prayers.
+- Today's optional worship progress.
+- Today's Azkar progress.
+- Tasbih activity.
+- Fasting status when relevant.
+- Qiyam activity.
+- Quran memorization/revision progress.
+- Quick access to the global Quran player.
+- Relevant reminders or upcoming worship routines, if supported by the existing scheduling architecture.
+
+Each summary card must navigate to its corresponding functional section.
+
+Every progress indicator must be derived from real stored records.
+
+Do not hardcode progress percentages or example completion values.
+
+Clearly distinguish:
+- Obligatory worship.
+- Optional worship.
+- Personal Quran goals.
+- Daily spiritual routines.
+
+Never combine them into one misleading completion percentage.
+
+---
+
+# PART 4 — OBLIGATORY PRAYERS
+
+Implement a functional tracker for the five obligatory prayers:
+
+1. Fajr.
+2. Dhuhr.
+3. Asr.
+4. Maghrib.
+5. Isha.
+
+Requirements:
+
+- Each prayer has its own completion state for the relevant date.
+- Users can mark a prayer as completed.
+- Users can correct an accidental entry.
+- Changes must persist.
+- Historical daily records must remain available.
+- Reloading the application must restore the correct state.
+- Switching dates must display the correct historical or current record.
+- The daily obligatory prayer completion percentage must be calculated only from the five obligatory prayers.
+
+Do not count Rawatib, Duha, Witr, Qiyam, Azkar, fasting, or Quran goals toward the obligatory prayer percentage.
+
+Do not fabricate prayer completion.
+
+If prayer time calculations already exist, reuse the existing implementation. Do not introduce an unrelated prayer-time service during this phase.
+
+Do not claim a prayer was performed at its exact time unless that information is actually recorded.
+
+---
+
+# PART 5 — RAWATIB AND OPTIONAL NAWAFIL
+
+Build a separate optional worship tracker.
+
+## 5.1 Sunnah Rawatib
+
+Represent Rawatib independently from obligatory prayers.
+
+Support the established Rawatib structure:
+
+- Two before Fajr.
+- Two before Dhuhr.
+- Two after Dhuhr.
+- Two after Maghrib.
+- Two after Isha.
+
+Where the existing model supports configurable or additional Sunnah units, preserve that flexibility.
+
+Each record must:
+- Belong to its relevant prayer and date.
+- Track completion independently.
+- Support correction.
+- Persist across reloads.
+- Avoid changing obligatory prayer statistics.
+
+Do not automatically mark Rawatib complete when the obligatory prayer is completed.
+
+## 5.2 Configurable Nawafil
+
+Support optional worship such as:
+
+- Duha.
+- Witr.
+- General Nawafil.
+- Other user-defined optional worship routines.
+
+Users must be able to:
+- Add a personal optional worship routine.
+- Edit it.
+- Disable or archive it without destroying historical records.
+- Set an optional target.
+- Record actual completion.
+- View historical progress.
+
+Optional worship must never be presented as an obligation.
+
+No optional activity should reduce a user's score or show failure when skipped.
+
+---
+
+# PART 6 — FASTING CENTER
+
+Implement a functional fasting tracker.
+
+Support:
+
+- Ramadan fasting.
+- Voluntary fasting.
+- User-defined fasting intentions or categories when appropriate.
+
+Users must be able to:
+- Record a fasting day.
+- Distinguish completed, excused/not observed, and planned states where meaningful.
+- Add an optional note.
+- Edit an incorrect record.
+- View monthly and historical records.
+- See Ramadan and voluntary fasting separately.
+
+Do not assume a user is fasting merely because a day is part of Ramadan.
+
+Do not automatically convert a planned fast into a completed fast.
+
+Keep fasting records independent from prayer and optional worship counters.
+
+---
+
+# PART 7 — AZKAR & DUA CENTER
+
+Upgrade the existing Azkar functionality instead of replacing it with static text.
+
+Provide categories:
+
+1. Morning Azkar.
+2. Evening Azkar.
+3. After-Prayer Azkar.
+4. Sleep Azkar.
+5. Waking Azkar.
+6. Authentic general Duas.
+
+Each Azkar item should support, where applicable:
+
+- Arabic text.
+- Repetition count.
+- Actual source/reference.
+- Brief verified virtue or explanation.
+- Interactive repetition counter.
+- Completion state.
+- Favorite status.
+- Daily progress.
+- Reset behavior for the next relevant date.
+
+## 7.1 Interactive Counter Behavior
+
+The counter must work.
+
+For example:
+- User taps the counter.
+- Count increases.
+- Remaining repetitions update.
+- Completion state changes when the target is reached.
+- Progress persists.
+- User can correct an accidental tap.
+- User can reset an item when appropriate.
+
+Do not use a decorative number that does not update real application state.
+
+## 7.2 Date-Based Progress
+
+Azkar daily completion must be associated with the correct date.
+
+Requirements:
+- Progress persists after reload.
+- New days receive new daily progress.
+- Historical progress is not overwritten.
+- Favorites remain persistent across dates.
+- Editing a favorite must not accidentally reset its daily counter.
+- A date change must not erase prior records.
+
+## 7.3 Content Accuracy
+
+Do not fabricate Quranic verses, Hadith, references, or virtues.
+
+Preserve verified existing content.
+
+For newly introduced religious content:
+- Use reliable, identifiable references.
+- Preserve the original Arabic wording.
+- Do not paraphrase and present it as an exact quotation.
+- If the reference or wording cannot be verified, do not invent it.
+- Mark incomplete metadata clearly rather than pretending it is verified.
+
+The application must not display fabricated religious authority.
+
+---
+
+# PART 8 — ELECTRONIC TASBIH
+
+Build a prominent, fully functional Tasbih experience.
+
+This should be a real interactive feature.
+
+Requirements:
+
+- Large, easy-to-use counter.
+- Increment button.
+- Undo last increment.
+- Reset with confirmation when appropriate.
+- Selectable Dhikr.
+- Custom target count.
+- Preset targets where useful.
+- Current session progress.
+- Optional session history.
+- Daily activity history.
+- Persistent state.
+- Usable on mobile with one-handed interaction.
+
+Support common Dhikr choices using verified Arabic text.
+
+Do not treat every Tasbih session as an obligatory act.
+
+Do not reset a user's count simply because they navigate to another section.
+
+Use the existing store and state architecture.
+
+---
+
+# PART 9 — QIYAM & NIGHT WORSHIP
+
+Build a functional night-worship tracker.
+
+Support multiple sessions within one reference night.
+
+A session may record:
+- Start timestamp.
+- End timestamp.
+- Actual duration.
+- Rak'ah count.
+- Worship type.
+- Optional notes.
+- Optional association with Quran recitation.
+
+Support relevant types:
+- Qiyam.
+- Tahajjud.
+- Shafa.
+- Witr.
+- General night worship.
+
+## 9.1 Reference Night Logic
+
+The reference night should run from sunset to Fajr, not simply from midnight to midnight.
+
+Handle:
+- Local timezone.
+- Sunset-to-Fajr boundary.
+- Sessions crossing midnight.
+- Date association with the correct reference night.
+- Multiple sessions during one night.
+
+Use actual timestamps and existing date/time utilities where available.
+
+Do not rely on the browser's UTC date alone to determine the worship night.
+
+If the existing project does not provide reliable sunset/Fajr data, implement a clearly defined fallback based on user-provided or existing prayer-time information. Do not fabricate precise astronomical times.
+
+## 9.2 Quran Association
+
+Allow a user to associate a Qiyam session with Quran recitation if desired.
+
+However:
+- Do not duplicate Quran reading records.
+- Do not count the same recitation twice.
+- Do not automatically infer Rak'ah count from Quran playback.
+- Keep the Qiyam session and Quran session linked by references where supported.
+
+---
+
+# PART 10 — QURAN MEMORIZATION & REVISION PLANS
+
+Create a functional Quran learning and revision workspace.
+
+This is more than a progress bar.
+
+Support two separate workflows:
+
+## 10.1 Memorization Plan
+
+Users can:
+- Create a memorization plan.
+- Select a Surah.
+- Select a starting and ending Ayah.
+- Define a daily target.
+- Set a schedule or preferred days.
+- Record actual memorization sessions.
+- Record duration.
+- Evaluate memorization quality using a simple user-controlled scale.
+- Mark a range as memorized.
+- Correct or revise past records.
+
+## 10.2 Revision Plan
+
+Users can:
+- Create a revision plan.
+- Select Surah and Ayah ranges.
+- Set a recurring target.
+- Record completed revision sessions.
+- Track duration.
+- Record a quality or confidence assessment.
+- Review previous revision history.
+
+## 10.3 Quran Data Integrity
+
+Use the existing `QURAN_SURAHS` dataset and Global Quran Player integration.
+
+Where applicable:
+- Validate Surah numbers.
+- Validate Ayah ranges against actual Surah metadata.
+- Preserve the selected range.
+- Prevent invalid or reversed ranges.
+- Do not fabricate page numbers.
+- If page mapping is not available for the selected Mushaf edition, do not display invented page numbers.
+
+## 10.4 Global Quran Player Integration
+
+The existing Global Quran Player must remain the shared Quran audio utility.
+
+Integrate it through its existing public interface and state model.
+
+Where technically supported:
+- Provide a direct action to open/play the selected Surah.
+- Preserve the selected memorization/revision context.
+- Allow the user to return to the plan after listening.
+- Do not create a second independent Quran audio player.
+- Do not duplicate audio-engine state.
+- Do not interfere with global playback continuity.
+
+Listening to a Surah must not automatically count as memorization or revision completion.
+
+Only an explicit user action or an actual recorded learning session may update those records.
+
+---
+
+# PART 11 — SPIRITUAL AUDIO & ASMA ALLAH AL-HUSNA
+
+Preserve and integrate valid functionality from `SpiritualAudioView.tsx`.
+
+Bring the relevant experiences into the unified center:
+
+- Ibtihalat.
+- Asma Allah Al-Husna.
+- Existing verified spiritual audio content.
+- Relevant audio interactions and controls.
+
+## 11.1 Audio Integrity
+
+Inspect all current audio sources.
+
+The previously identified `cdn1.esm3.com` Hisham Abbas track has unverified commercial rights.
+
+Do not silently continue presenting unverified sources as approved.
+
+For every source:
+- Identify its origin.
+- Identify the actual playback URL.
+- Determine whether the source is accessible.
+- Record whether usage rights are verified, unverified, or unknown.
+
+Do not claim commercial rights based on public accessibility.
+
+Remove or replace the unverified track if it cannot be responsibly used.
+
+Do not break the existing Global Quran Player or shared sound engine.
+
+If a track cannot be played, provide a clear error state and do not show a fake playing indicator.
+
+## 11.2 Asma Allah Al-Husna
+
+Preserve the existing Asma functionality.
+
+Where verified data exists, provide:
+- Arabic name.
+- Reliable meaning.
+- Optional short explanation.
+- Favorite state.
+- Optional memorization or learning progress.
+
+Do not invent meanings or attribute unverified explanations to religious sources.
+
+---
+
+# PART 12 — UNIFIED DATA MODEL AND STORAGE
+
+This is one of the most important requirements.
+
+All features must integrate with the existing DAYFLOW store.
+
+Do not create multiple independent sources of truth.
+
+Before changing the schema:
+1. Inspect the existing `DayFlowStoreV2`.
+2. Inspect existing daily logs and worship structures.
+3. Inspect existing reducer actions and validation.
+4. Identify which records can be extended rather than duplicated.
+5. Design the smallest compatible data extension.
+
+The target conceptual data domains include:
+
+- Obligatory prayer records.
+- Rawatib records.
+- Custom Nawafil definitions and completion records.
+- Fasting records.
+- Azkar daily progress.
+- Azkar favorites.
+- Tasbih sessions and counters.
+- Qiyam sessions.
+- Quran memorization plans.
+- Quran revision plans.
+- Quran learning sessions.
+- Existing spiritual audio preferences and favorites.
+
+These are conceptual domains, not an instruction to create separate duplicate stores or unnecessary tables.
+
+## 12.1 One Source of Truth
+
+Every user action must update one authoritative record.
+
+Avoid:
+- Separate component-only state that disappears after navigation.
+- Duplicate daily logs.
+- Duplicated Quran completion records.
+- Multiple counters for the same worship event.
+- Storing computed percentages as independent mutable values.
+
+Derived statistics should be calculated from the underlying records.
+
+## 12.2 Persistence
+
+All relevant user data must survive:
+- Page navigation.
+- Component unmount/remount.
+- Application reload.
+- Date changes.
+- Store hydration.
+
+Use the existing persistence/concurrency layer.
+
+Do not bypass Phase 1 protections with direct localStorage writes from components.
+
+Do not introduce blind full-object replacement where reducer patches are required.
+
+Use explicit, validated state transitions.
+
+## 12.3 Migration
+
+If the new Phase 3 data requires schema changes:
+
+- Extend the existing store compatibly.
+- Preserve all existing user data.
+- Provide explicit migration/default logic.
+- Handle older records safely.
+- Validate migrated data.
+- Do not erase or reset existing Azkar, favorites, Quran audio settings, tasks, profile, or unrelated data.
+- Make migration safe to run more than once.
+- Add regression tests for old-store hydration.
+
+Never silently discard records that cannot be migrated. Report the issue and preserve recoverable data.
+
+## 12.4 Scheduling Integration
+
+Use existing DAYFLOW scheduling structures when available.
+
+For recurring worship reminders:
+- Reuse existing recurrence and schedule mechanisms.
+- Keep reminders separate from completion records.
+- A reminder being dismissed does not mean worship was completed.
+- A reminder being displayed does not mean worship was completed.
+- Avoid duplicate reminders for the same event and date.
+- Do not create a parallel scheduler.
+
+If the existing scheduling infrastructure cannot support a particular requirement without expanding into Phase 4, document the dependency and implement only the safe Phase 3 portion.
+
+---
+
+# PART 13 — UX AND VISUAL DESIGN
+
+The unified center must feel like a complete, polished application experience.
+
+Preserve the DAYFLOW identity:
+- Existing Cairo and Amiri typography.
+- Existing color palette.
+- Navy and gold identity.
+- Existing card conventions.
+- Existing light/dark theme behavior.
+- Arabic-first RTL experience.
+- English LTR support.
+
+Do not introduce an unrelated visual identity.
+
+## 13.1 Interaction Requirements
+
+Every visible interactive element must have a working action.
+
+Examples:
+- Tabs change sections.
+- Cards open relevant details.
+- Counters increment and persist.
+- Favorites toggle and persist.
+- Date selectors change displayed records.
+- Forms validate input.
+- Save buttons save.
+- Cancel buttons cancel.
+- Edit buttons edit.
+- Delete/archive actions require appropriate confirmation.
+- Audio buttons invoke actual audio controls.
+- Quran actions use the existing global player.
+- Progress indicators reflect real stored records.
+
+No dead buttons.
+
+No placeholder click handlers.
+
+No decorative forms that do not save.
+
+No fake loading states.
+
+No hardcoded completion values.
+
+No simulated AI or fabricated functionality.
+
+## 13.2 Responsive Design
+
+Test:
+- Narrow mobile viewport.
+- Typical Android-sized viewport.
+- Desktop viewport.
+
+Ensure:
+- No horizontal overflow.
+- Controls remain reachable.
+- Arabic text is readable.
+- Counters are easy to tap.
+- Long content is organized and expandable.
+- Dialogs and drawers are usable on mobile.
+- Internal navigation remains understandable.
+
+## 13.3 Accessibility
+
+Provide:
+- Clear button labels.
+- Visible active states.
+- Appropriate contrast.
+- Keyboard navigation where applicable.
+- Meaningful focus states.
+- Accessible status messages for counter and save actions.
+- Appropriate RTL/LTR direction.
+
+---
+
+# PART 14 — TESTING AND ACCEPTANCE GATES
+
+Do not declare Phase 3 complete just because the page renders.
+
+Add real tests for the new behavior.
+
+## 14.1 Data and Logic Tests
+
+Test:
+- Five obligatory prayer records.
+- Correct obligatory completion percentage.
+- Optional worship does not affect obligatory percentage.
+- Rawatib independence.
+- Custom Nawafil creation and completion.
+- Fasting record creation and correction.
+- Azkar counter increment, undo, completion, and reset.
+- Favorite persistence.
+- Date-based Azkar progress.
+- Tasbih counter persistence.
+- Multiple Qiyam sessions.
+- Sessions crossing midnight.
+- Correct reference-night association.
+- Quran memorization range validation.
+- Quran revision session recording.
+- Store migration and backward compatibility.
+- No duplicate records after repeated actions.
+- Existing Quran player state preservation.
+
+## 14.2 UI and Interaction Tests
+
+Test actual component behavior:
+- Section navigation.
+- Date switching.
+- Adding and editing records.
+- Counter interactions.
+- Favorite interactions.
+- Save/cancel behavior.
+- Quran player integration.
+- Empty states.
+- Error states.
+- Responsive layout where test tooling permits.
+
+## 14.3 Build Verification
+
+Run:
+- All existing unit tests.
+- All newly added Phase 3 tests.
+- TypeScript check.
+- Production build.
+
+Do not weaken, delete, or skip existing tests just to make the suite pass.
+
+Report exact commands and actual results.
+
+## 14.4 Browser Verification
+
+If a real browser is available:
+- Test the actual application.
+- Test navigation between all four pages.
+- Test persistence after reload.
+- Test real interactions.
+- Test audio integration where possible.
+- Inspect mobile and desktop layouts.
+
+If browser automation is unavailable:
+- State this explicitly.
+- Do not claim browser-level behavior was verified.
+- Use available unit and integration tests.
+- Keep unverified runtime behavior in the limitations list.
+
+---
+
+# PART 15 — DEFINITION OF DONE
+
+Phase 3 is complete only when all applicable conditions below are satisfied:
+
+1. One unified Worship & Spirituality Center exists inside the existing `worship` page.
+2. Existing valid Azkar and spiritual functionality has been preserved and integrated.
+3. Five obligatory prayers have real date-based tracking.
+4. Rawatib are tracked independently.
+5. Custom Nawafil work and persist.
+6. Fasting records work and persist.
+7. Azkar categories contain usable content and working counters.
+8. Favorites persist.
+9. Daily Azkar progress is date-aware.
+10. Tasbih is interactive and persistent.
+11. Qiyam supports multiple sessions and reference-night logic.
+12. Quran memorization plans work.
+13. Quran revision plans work.
+14. Quran records connect safely to the existing global player without duplication.
+15. Ibtihalat and Asma functionality is integrated.
+16. No unverified audio source is represented as commercially licensed.
+17. All user data uses the existing authoritative store.
+18. Existing Phase 1 persistence protections remain intact.
+19. Exactly four primary application pages remain.
+20. No Phase 4–6 implementation has started.
+21. Existing tests remain passing.
+22. New tests cover actual Phase 3 business logic and interactions.
+23. TypeScript and production build pass.
+
+If any requirement cannot be completed safely within Phase 3, do not fake it.
+
+Document:
+- What is complete.
+- What is partially complete.
+- What is not implemented.
+- Why it could not be implemented.
+- Any required future dependency.
+
+A visually complete but functionally inactive section does NOT satisfy this specification.
+
+---
+
+# PART 16 — FINAL REPORT AND STOP CONDITION
+
+After implementation, provide:
+
+## A. Backup and Protection
+- Exact backup path.
+- Timestamp.
+- File size.
+- SHA-256.
+- Checksum verification result.
+- Isolated restoration result.
+
+## B. Implementation Summary
+For every modified or created file:
+- Exact path.
+- Why it changed.
+- Actual functionality implemented.
+
+## C. Feature Completion Matrix
+For every feature in Parts 3–11:
+- PASS.
+- PARTIAL.
+- NOT IMPLEMENTED.
+- Evidence.
+
+## D. Data Integrity
+- Store changes.
+- Migration behavior.
+- Backward compatibility.
+- Persistence behavior.
+- Duplicate-record prevention.
+
+## E. Verification
+- Test commands.
+- Test counts.
+- TypeScript result.
+- Build result.
+- Browser/runtime test results.
+- Warnings and skipped tests.
+
+## F. Known Limitations
+List every remaining limitation honestly.
+
+## G. Scope Confirmation
+Explicitly confirm:
+- Phase 3 only was implemented.
+- Phase 4 has not started.
+- Phase 5 has not started.
+- Phase 6 has not started.
+- Four-page navigation remains unchanged.
+- Global Quran Player remains a single shared utility.
+- Stage 1 backup remains unchanged.
+
+**STOP after Phase 3. Do not begin Phase 4 until I review the implementation and explicitly approve it.**
+
+---
+
+# IMMEDIATE EXECUTION INSTRUCTION
+
+Begin with the mandatory pre-Phase-3 backup and verification.
+
+Then inspect the actual current codebase, map the existing data and components, and implement the complete functional Unified Worship & Spirituality Center.
+
+Do not return a plan instead of implementation.
+
+Do not replace working features with static text.
+
+Do not create mock functionality and describe it as complete.
+
+Implement real interactions, real state transitions, persistent records, correct derived progress, and tested integration with the existing DAYFLOW system.
+
+Preserve the existing application and execute Phase 3 only.

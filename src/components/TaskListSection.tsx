@@ -1,37 +1,59 @@
-import { FormEvent, useState } from 'react';
-import { Check, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { FormEvent, useMemo, useState } from 'react';
+import { CalendarClock, Check, Plus, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { playNavSound } from '../utils/soundEngine';
 import {
   CATEGORY_LABELS_AR,
   DailyTask,
   filterTasks,
   formatTime24To12Ar,
+  getTaskLifecycleStatus,
+  partitionTasksByDate,
   PRIORITY_LABELS_AR,
+  TASK_STATUS_LABELS_AR,
   TaskCategory,
   validateTaskInput,
 } from '../utils/dayFlowLogic';
 
 interface TaskListSectionProps {
+  todayDateKey: string;
   tasks: DailyTask[];
   onQuickAddTask: (title: string) => void;
   onOpenDetailedModal: () => void;
   onToggleTask: (taskId: string) => void;
+  onToggleInProgress?: (taskId: string) => void;
+  onMoveTaskToTomorrow?: (taskId: string) => void;
+  onMoveTaskToToday?: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
 }
 
+type ExtendedTaskFilter = 'all' | TaskCategory | 'tomorrow';
+
 export function TaskListSection({
+  todayDateKey,
   tasks,
   onQuickAddTask,
   onOpenDetailedModal,
   onToggleTask,
+  onToggleInProgress,
+  onMoveTaskToTomorrow,
+  onMoveTaskToToday,
   onDeleteTask,
 }: TaskListSectionProps) {
   const [quickTitle, setQuickTitle] = useState('');
   const [quickError, setQuickError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'all' | TaskCategory>('all');
+  const [filter, setFilter] = useState<ExtendedTaskFilter>('all');
 
-  const visibleTasks = filterTasks(tasks, filter);
-  const completedCount = tasks.filter((t) => t.completed).length;
+  const { todayTasks, previousOverdueTasks, tomorrowTasks } = useMemo(
+    () => partitionTasksByDate(tasks, todayDateKey),
+    [tasks, todayDateKey]
+  );
+
+  const visibleTasks = useMemo(() => {
+    if (filter === 'tomorrow') return tomorrowTasks;
+    return filterTasks(todayTasks, filter);
+  }, [filter, todayTasks, tomorrowTasks]);
+
+  const completedCount = todayTasks.filter((t) => t.completed).length;
 
   const handleQuickSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -56,7 +78,15 @@ export function TaskListSection({
         <div>
           <h2 className="text-lg font-bold text-[#0F2C59] sm:text-xl">مهامي اليوم</h2>
           <p className="mt-0.5 text-xs font-medium text-slate-500">
-            منجز {completedCount} من {tasks.length} مهام
+            منجز {completedCount} من {todayTasks.length} مهام
+            {previousOverdueTasks.length > 0 && (
+              <span className="mr-1.5 font-bold text-[#B45309]">
+                · {previousOverdueTasks.length} متأخرة من أمس
+              </span>
+            )}
+            {tomorrowTasks.length > 0 && (
+              <span className="mr-1.5 text-slate-500">· {tomorrowTasks.length} مؤجلة للغد</span>
+            )}
           </p>
         </div>
 
@@ -108,7 +138,7 @@ export function TaskListSection({
         )}
       </form>
 
-      {/* Interactive Category Filter Bar */}
+      {/* Interactive Category + Deferred-to-Tomorrow Filter Bar */}
       <div
         role="tablist"
         aria-label="تصفية المهام حسب النوع"
@@ -120,7 +150,8 @@ export function TaskListSection({
             { id: 'general', label: 'عامة' },
             { id: 'prayer', label: 'عبادة' },
             { id: 'goal', label: 'هدف' },
-          ] as Array<{ id: 'all' | TaskCategory; label: string }>
+            { id: 'tomorrow', label: `للغد (${tomorrowTasks.length})` },
+          ] as Array<{ id: ExtendedTaskFilter; label: string }>
         ).map((tab) => {
           const active = filter === tab.id;
           return (
@@ -129,6 +160,7 @@ export function TaskListSection({
               type="button"
               role="tab"
               aria-selected={active}
+              data-testid={`task-filter-${tab.id}`}
               onClick={() => {
                 playNavSound();
                 setFilter(tab.id);
@@ -148,14 +180,21 @@ export function TaskListSection({
       {/* Tasks List */}
       {visibleTasks.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-[#F4F7FA]/70 px-5 py-8 text-center">
-          <p className="text-sm font-semibold text-[#0F2C59]">لا توجد مهام في هذا القسم حالياً</p>
+          <p className="text-sm font-semibold text-[#0F2C59]">
+            {filter === 'tomorrow'
+              ? 'لا توجد مهام مؤجلة للغد حالياً'
+              : 'لا توجد مهام في هذا القسم حالياً'}
+          </p>
           <p className="mt-1 text-xs text-slate-500">
-            أضف مهمة جديدة من الحقل أعلاه لتبدأ خطوتك التالية.
+            {filter === 'tomorrow'
+              ? 'عند تأجيل أي مهمة للغد ستظهر هنا مع بقائها منفصلة عن خطة اليوم.'
+              : 'أضف مهمة جديدة من الحقل أعلاه لتبدأ خطوتك التالية.'}
           </p>
         </div>
       ) : (
         <ul className="mt-4 divide-y divide-slate-100" data-testid="task-list">
           {visibleTasks.map((task) => {
+            const status = getTaskLifecycleStatus(task, todayDateKey);
             const priorityColor =
               task.priority === 'high'
                 ? 'text-[#B45309] font-semibold'
@@ -166,7 +205,8 @@ export function TaskListSection({
             return (
               <li
                 key={task.id}
-                className={`group flex items-start justify-between gap-3 py-3 transition-opacity duration-300 ${
+                data-testid={`task-item-${task.id}`}
+                className={`group flex items-start justify-between gap-2 py-3 transition-opacity duration-300 ${
                   task.completed ? 'opacity-70' : 'opacity-100'
                 }`}
               >
@@ -196,7 +236,6 @@ export function TaskListSection({
                       {task.title}
                     </p>
 
-                    {/* Unboxed clean metadata separated by middot */}
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
                       <span>{CATEGORY_LABELS_AR[task.category]}</span>
                       {task.targetTime && (
@@ -211,6 +250,10 @@ export function TaskListSection({
                       <span className={priorityColor}>
                         أولوية {PRIORITY_LABELS_AR[task.priority]}
                       </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-semibold text-slate-600">
+                        {TASK_STATUS_LABELS_AR[status]}
+                      </span>
                     </div>
 
                     {task.notes && (
@@ -219,14 +262,57 @@ export function TaskListSection({
                   </div>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => onDeleteTask(task.id)}
-                  aria-label={`حذف مهمة ${task.title}`}
-                  className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
+                <div className="flex shrink-0 items-center gap-1">
+                  {filter === 'tomorrow' && onMoveTaskToToday ? (
+                    <button
+                      type="button"
+                      onClick={() => onMoveTaskToToday(task.id)}
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2.5 text-[11px] font-bold text-[#0F2C59]"
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      <span>إعادة لليوم</span>
+                    </button>
+                  ) : (
+                    !task.completed && (
+                      <>
+                        {onToggleInProgress && (
+                          <button
+                            type="button"
+                            onClick={() => onToggleInProgress(task.id)}
+                            className={`min-h-[38px] rounded-xl border px-2.5 text-[11px] font-semibold ${
+                              task.inProgress
+                                ? 'border-amber-300 bg-amber-50 text-[#B45309]'
+                                : 'border-slate-200 bg-white text-slate-600 hover:text-[#0F2C59]'
+                            }`}
+                          >
+                            {task.inProgress ? 'جارٍ الآن' : 'ابدأ'}
+                          </button>
+                        )}
+                        {onMoveTaskToTomorrow && (
+                          <button
+                            type="button"
+                            data-testid={`task-defer-tomorrow-${task.id}`}
+                            aria-label={`نقل مهمة ${task.title} للغد`}
+                            onClick={() => onMoveTaskToTomorrow(task.id)}
+                            className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 hover:text-[#0F2C59]"
+                          >
+                            <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>للغد</span>
+                          </button>
+                        )}
+                      </>
+                    )
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => onDeleteTask(task.id)}
+                    aria-label={`حذف مهمة ${task.title}`}
+                    className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
               </li>
             );
           })}

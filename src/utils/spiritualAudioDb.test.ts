@@ -4,29 +4,39 @@ import {
   ASMA_AL_HUSNA_VOICES,
   getAdjacentNaqshbandiTrack,
   NAQSHBANDI_IBTIHALAT,
+  REMOVED_UNVERIFIED_AUDIO_HOSTS,
 } from './spiritualAudioDb';
 
-test('NAQSHBANDI_IBTIHALAT has valid direct MP3 URLs on Archive.org', () => {
+test('NAQSHBANDI_IBTIHALAT has valid direct MP3 URLs on Archive.org and honest rights metadata', () => {
   assert.ok(NAQSHBANDI_IBTIHALAT.length >= 4);
   for (const track of NAQSHBANDI_IBTIHALAT) {
     assert.ok(track.titleAr.length > 0);
     assert.ok(track.audioUrl.startsWith('https://archive.org/download/'));
     assert.ok(track.audioUrl.endsWith('.mp3'));
+    assert.ok(track.rights.originName.length > 0);
+    assert.notEqual(track.rights.rightsStatus, 'verified');
+    assert.ok(track.rights.rightsNoteAr.length > 0);
   }
 });
 
-test('ASMA_AL_HUSNA_VOICES contains ONLY Sheikh Sayed Naqshbandi and Hisham Abbas', () => {
-  assert.equal(ASMA_AL_HUSNA_VOICES.length, 2);
-
-  const ids = ASMA_AL_HUSNA_VOICES.map((v) => v.id);
-  assert.deepEqual(ids, ['asma-naqshbandi', 'asma-hisham-abbas']);
+test('ASMA_AL_HUSNA_VOICES excludes unverified commercial hosts (cdn1.esm3.com) and documents rights honestly', () => {
+  assert.equal(ASMA_AL_HUSNA_VOICES.length, 1);
+  assert.deepEqual(
+    ASMA_AL_HUSNA_VOICES.map((v) => v.id),
+    ['asma-naqshbandi']
+  );
 
   for (const voice of ASMA_AL_HUSNA_VOICES) {
     assert.ok(voice.reciterAr.length > 0);
     assert.ok(voice.audioUrl.startsWith('https://'));
     assert.ok(voice.audioUrl.endsWith('.mp3'));
+    assert.notEqual(voice.rights.rightsStatus, 'verified');
+    assert.ok(voice.rights.originName.includes('Archive'));
     const combined = `${voice.id} ${voice.reciterAr} ${voice.styleAr} ${voice.audioUrl}`.toLowerCase();
     assert.ok(!combined.includes('alafasy') && !combined.includes('العفاسي'));
+    for (const removedHost of REMOVED_UNVERIFIED_AUDIO_HOSTS) {
+      assert.ok(!combined.includes(removedHost));
+    }
   }
 });
 

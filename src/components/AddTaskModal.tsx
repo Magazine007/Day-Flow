@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import {
+  addDaysToDateKey,
   CATEGORY_LABELS_AR,
   PRIORITY_LABELS_AR,
   TaskCategory,
@@ -10,6 +11,7 @@ import {
 
 interface AddTaskModalProps {
   isOpen: boolean;
+  todayDateKey: string;
   onClose: () => void;
   onSaveTask: (data: {
     title: string;
@@ -17,14 +19,18 @@ interface AddTaskModalProps {
     targetTime: string;
     priority: TaskPriority;
     notes: string;
+    dueDate: string;
+    durationMinutes: number;
   }) => void;
 }
 
-export function AddTaskModal({ isOpen, onClose, onSaveTask }: AddTaskModalProps) {
+export function AddTaskModal({ isOpen, todayDateKey, onClose, onSaveTask }: AddTaskModalProps) {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<TaskCategory>('general');
   const [targetTime, setTargetTime] = useState('20:00');
   const [priority, setPriority] = useState<TaskPriority>('medium');
+  const [dueDayOption, setDueDayOption] = useState<'today' | 'tomorrow'>('today');
+  const [durationMinutes, setDurationMinutes] = useState<number>(30);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -57,18 +63,25 @@ export function AddTaskModal({ isOpen, onClose, onSaveTask }: AddTaskModalProps)
       return;
     }
 
+    const dueDate =
+      dueDayOption === 'tomorrow' ? addDaysToDateKey(todayDateKey, 1) : todayDateKey;
+
     onSaveTask({
       title: validation.trimmed,
       category,
       targetTime,
       priority,
       notes: notes.trim(),
+      dueDate,
+      durationMinutes,
     });
 
     setTitle('');
     setCategory('general');
     setTargetTime('20:00');
     setPriority('medium');
+    setDueDayOption('today');
+    setDurationMinutes(30);
     setNotes('');
     setError(null);
     onClose();
@@ -82,7 +95,6 @@ export function AddTaskModal({ isOpen, onClose, onSaveTask }: AddTaskModalProps)
       aria-labelledby="add-task-modal-title"
     >
       <div className="dayflow-card w-full max-w-lg rounded-t-3xl bg-white p-6 sm:rounded-3xl">
-        {/* Mobile drag handle */}
         <div
           aria-hidden="true"
           className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200 sm:hidden"
@@ -103,7 +115,6 @@ export function AddTaskModal({ isOpen, onClose, onSaveTask }: AddTaskModalProps)
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>
-          {/* Task Title */}
           <div>
             <label htmlFor="modal-task-title" className="mb-1.5 block text-xs font-bold text-[#0F2C59]">
               عنوان المهمة
@@ -127,7 +138,6 @@ export function AddTaskModal({ isOpen, onClose, onSaveTask }: AddTaskModalProps)
             )}
           </div>
 
-          {/* Task Category */}
           <div>
             <span className="mb-1.5 block text-xs font-bold text-[#0F2C59]">نوع المهمة</span>
             <div className="grid grid-cols-3 gap-2">
@@ -152,14 +162,13 @@ export function AddTaskModal({ isOpen, onClose, onSaveTask }: AddTaskModalProps)
             </div>
           </div>
 
-          {/* Target Time & Priority */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="modal-task-time"
                 className="mb-1.5 block text-xs font-bold text-[#0F2C59]"
               >
-                الوقت المستهدف
+                الوقت المستهدف (اختياري)
               </label>
               <input
                 id="modal-task-time"
@@ -195,7 +204,59 @@ export function AddTaskModal({ isOpen, onClose, onSaveTask }: AddTaskModalProps)
             </div>
           </div>
 
-          {/* Notes */}
+          {/* Due Day (Today / Tomorrow) & Estimated Duration */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <span className="mb-1.5 block text-xs font-bold text-[#0F2C59]">تاريخ المهمة</span>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setDueDayOption('today')}
+                  aria-pressed={dueDayOption === 'today'}
+                  className={`min-h-[42px] rounded-xl border text-xs font-bold ${
+                    dueDayOption === 'today'
+                      ? 'border-[#0F2C59] bg-[#0F2C59] text-white'
+                      : 'border-slate-200 bg-[#F4F7FA] text-slate-700'
+                  }`}
+                >
+                  اليوم
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDueDayOption('tomorrow')}
+                  aria-pressed={dueDayOption === 'tomorrow'}
+                  className={`min-h-[42px] rounded-xl border text-xs font-bold ${
+                    dueDayOption === 'tomorrow'
+                      ? 'border-[#0F2C59] bg-[#0F2C59] text-white'
+                      : 'border-slate-200 bg-[#F4F7FA] text-slate-700'
+                  }`}
+                >
+                  غداً
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="modal-task-duration"
+                className="mb-1.5 block text-xs font-bold text-[#0F2C59]"
+              >
+                المدة المقدّرة
+              </label>
+              <select
+                id="modal-task-duration"
+                value={durationMinutes}
+                onChange={(e) => setDurationMinutes(Number(e.target.value))}
+                className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-[#F4F7FA] px-3 text-xs font-bold text-[#0F2C59]"
+              >
+                <option value={15}>15 دقيقة</option>
+                <option value={30}>30 دقيقة</option>
+                <option value={45}>45 دقيقة</option>
+                <option value={60}>60 دقيقة</option>
+              </select>
+            </div>
+          </div>
+
           <div>
             <label
               htmlFor="modal-task-notes"

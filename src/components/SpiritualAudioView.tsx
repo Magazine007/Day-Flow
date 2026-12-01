@@ -1,12 +1,15 @@
 import { useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   Check,
   ChevronLeft,
   ChevronRight,
+  Info,
   Pause,
   Play,
   Search,
   Sparkles,
+  Star,
   Volume2,
   X,
 } from 'lucide-react';
@@ -48,6 +51,10 @@ interface SpiritualAudioViewProps {
   onToggleAsmaVoice: (voice: AsmaVoiceTrack) => void;
   memorizedAsmaIds: number[];
   onToggleMemorizedAsma: (asmaNumber: number) => void;
+  favoriteAsmaIds?: number[];
+  onToggleFavoriteAsma?: (asmaNumber: number) => void;
+  audioError?: string | null;
+  onClearAudioError?: () => void;
 }
 
 function WaveIndicator({ colorClass = 'bg-[#B45309]' }: { colorClass?: string }) {
@@ -73,6 +80,8 @@ function WaveIndicator({ colorClass = 'bg-[#B45309]' }: { colorClass?: string })
   );
 }
 
+type ExtendedAsmaFilter = AsmaMemorizationFilter | 'favorites';
+
 export function SpiritualAudioView({
   playingMedia,
   trackTiming,
@@ -81,11 +90,15 @@ export function SpiritualAudioView({
   onToggleAsmaVoice,
   memorizedAsmaIds,
   onToggleMemorizedAsma,
+  favoriteAsmaIds = [],
+  onToggleFavoriteAsma,
+  audioError = null,
+  onClearAudioError,
 }: SpiritualAudioViewProps) {
   const [selectedIbtihalId, setSelectedIbtihalId] = useState<string>(NAQSHBANDI_IBTIHALAT[0].id);
   const [selectedAsmaVoiceId, setSelectedAsmaVoiceId] = useState<string>(ASMA_AL_HUSNA_VOICES[0].id);
   const [searchQuery, setSearchQuery] = useState('');
-  const [memorizedFilter, setMemorizedFilter] = useState<AsmaMemorizationFilter>('all');
+  const [memorizedFilter, setMemorizedFilter] = useState<ExtendedAsmaFilter>('all');
   const carouselRef = useRef<HTMLDivElement | null>(null);
 
   const activeIbtihal =
@@ -105,15 +118,21 @@ export function SpiritualAudioView({
     playingMedia?.kind === 'asma' && playingMedia.id === activeAsmaVoice.id;
 
   const memorizedSet = useMemo(() => new Set(memorizedAsmaIds), [memorizedAsmaIds]);
+  const favoriteSet = useMemo(() => new Set(favoriteAsmaIds), [favoriteAsmaIds]);
   const memorizationStats = useMemo(
     () => calculateAsmaMemorizationProgress(memorizedAsmaIds),
     [memorizedAsmaIds]
   );
 
-  const filteredNames = useMemo(
-    () => filterAsmaAlHusna(ASMA_ALLAH_AL_HUSNA, searchQuery, memorizedFilter, memorizedSet),
-    [searchQuery, memorizedFilter, memorizedSet]
-  );
+  const filteredNames = useMemo(() => {
+    const baseFilter: AsmaMemorizationFilter =
+      memorizedFilter === 'favorites' ? 'all' : memorizedFilter;
+    const base = filterAsmaAlHusna(ASMA_ALLAH_AL_HUSNA, searchQuery, baseFilter, memorizedSet);
+    if (memorizedFilter === 'favorites') {
+      return base.filter((entry) => favoriteSet.has(entry.number));
+    }
+    return base;
+  }, [searchQuery, memorizedFilter, memorizedSet, favoriteSet]);
 
   const handleSelectIbtihal = (track: NaqshbandiTrack, autoPlay: boolean) => {
     setSelectedIbtihalId(track.id);
@@ -171,6 +190,31 @@ export function SpiritualAudioView({
       aria-label="الروحانيات وابتهالات الشيخ سيد النقشبندي وأسماء الله الحسنى"
       className="mx-auto max-w-6xl space-y-6"
     >
+      {audioError && (
+        <div
+          role="alert"
+          data-testid="spiritual-audio-error"
+          className="flex items-start justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900"
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" aria-hidden="true" />
+            <div>
+              <p className="font-extrabold">تعذر تشغيل المقطع الصوتي</p>
+              <p className="mt-0.5">{audioError}</p>
+            </div>
+          </div>
+          {onClearAudioError && (
+            <button
+              type="button"
+              onClick={onClearAudioError}
+              aria-label="إغلاق تنبيه الصوت"
+              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl text-rose-700 hover:bg-rose-100"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
       {/* Section 1: Sheikh Sayed Naqshbandi Ibtihalat (Calm Golden Light-Mode Card) */}
       <article
         aria-label="ابتهالات الشيخ سيد النقشبندي"
@@ -287,6 +331,16 @@ export function SpiritualAudioView({
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
+
+              <p
+                data-testid="ibtihal-rights-notice"
+                className="mt-3 flex items-start gap-1.5 rounded-xl border border-amber-200/70 bg-white/80 px-2.5 py-2 text-[11px] leading-relaxed text-slate-600"
+              >
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B45309]" aria-hidden="true" />
+                <span>
+                  المصدر: {activeIbtihal.rights.originName} · {activeIbtihal.rights.rightsNoteAr}
+                </span>
+              </p>
             </div>
           </div>
 
@@ -422,12 +476,12 @@ export function SpiritualAudioView({
             </div>
           </div>
 
-          {/* Purified Audio Header (Sheikh Sayed Naqshbandi + Hisham Abbas Only) */}
+          {/* Purified Audio Header (Sheikh Sayed Naqshbandi Only; unverified commercial source removed) */}
           <div className="flex flex-col gap-4 border-b border-sky-100 pb-5 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 className="text-xl font-bold text-[#0F2C59] sm:text-2xl">أسماء الله الحسنى</h2>
               <p className="mt-1 text-xs font-medium text-slate-600 sm:text-sm">
-                ٩٩ بطاقة روحانية للحفظ والتدبر بصوت الشيخ سيد النقشبندي أو هشام عباس
+                ٩٩ بطاقة روحانية للحفظ والتدبر والتمييز في المفضلة بصوت الشيخ سيد النقشبندي
               </p>
             </div>
 
@@ -493,6 +547,16 @@ export function SpiritualAudioView({
                 );
               })}
             </div>
+
+            <p
+              data-testid="asma-rights-notice"
+              className="flex items-start gap-1.5 rounded-xl border border-sky-100 bg-sky-50/60 px-3 py-2 text-[11px] leading-relaxed text-slate-600"
+            >
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0F2C59]" aria-hidden="true" />
+              <span>
+                المصدر: {activeAsmaVoice.rights.originName} · {activeAsmaVoice.rights.rightsNoteAr}
+              </span>
+            </p>
 
             {isPlayingActiveAsma && (
               <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 px-4 py-2.5">
@@ -567,8 +631,8 @@ export function SpiritualAudioView({
             <div className="flex flex-wrap items-center justify-between gap-2 lg:col-span-6">
               <div
                 role="group"
-                aria-label="تصفية الأسماء حسب الحفظ"
-                className="inline-flex rounded-xl border border-sky-200/80 bg-[#F4F7FA] p-1"
+                aria-label="تصفية الأسماء حسب الحفظ والمفضلة"
+                className="inline-flex flex-wrap rounded-xl border border-sky-200/80 bg-[#F4F7FA] p-1"
               >
                 {(
                   [
@@ -578,6 +642,7 @@ export function SpiritualAudioView({
                       label: `تحتاج حفظ (${ASMA_ALLAH_AL_HUSNA.length - memorizationStats.count})`,
                     },
                     { id: 'memorized', label: `المحفوظة (${memorizationStats.count})` },
+                    { id: 'favorites', label: `المفضلة (${favoriteAsmaIds.length})` },
                   ] as const
                 ).map((tab) => {
                   const active = memorizedFilter === tab.id;
@@ -633,9 +698,11 @@ export function SpiritualAudioView({
               <p className="text-sm font-bold text-[#0F2C59]">
                 {searchQuery
                   ? 'لا توجد نتائج مطابقة لبحثك'
-                  : memorizedFilter === 'memorized'
-                    ? 'لم تحفظ أي اسم بعد — اضغط "تم الحفظ" على أي بطاقة لتبدأ رحلتك!'
-                    : 'ما شاء الله! لقد أتممت حفظ جميع الأسماء في هذه القائمة'}
+                  : memorizedFilter === 'favorites'
+                    ? 'لم تضف أي اسم إلى المفضلة بعد — اضغط أيقونة النجمة على أي بطاقة'
+                    : memorizedFilter === 'memorized'
+                      ? 'لم تحفظ أي اسم بعد — اضغط "تم الحفظ" على أي بطاقة لتبدأ رحلتك!'
+                      : 'ما شاء الله! لقد أتممت حفظ جميع الأسماء في هذه القائمة'}
               </p>
               <button
                 type="button"
@@ -667,6 +734,7 @@ export function SpiritualAudioView({
               >
                 {filteredNames.map((entry) => {
                   const isMemorized = memorizedSet.has(entry.number);
+                  const isFavorite = favoriteSet.has(entry.number);
                   return (
                     <div
                       key={entry.number}
@@ -677,22 +745,47 @@ export function SpiritualAudioView({
                           : 'border-sky-200/80 bg-gradient-to-b from-sky-50/55 via-white to-white shadow-[0_12px_28px_-16px_rgba(15,44,89,0.16)] hover:border-sky-300'
                       }`}
                     >
-                      {/* Top Index Row */}
-                      <div className="flex items-center justify-between">
+                      {/* Top Index + Favorite Star Row */}
+                      <div className="flex items-center justify-between gap-2">
                         <span
                           dir="ltr"
                           className="tabular-nums text-xs font-extrabold text-slate-400"
                         >
                           {String(entry.number).padStart(2, '0')} / 99
                         </span>
-                        {isMemorized && (
-                          <span
-                            aria-hidden="true"
-                            className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#10B981]/15 text-[#059669]"
-                          >
-                            <Check className="h-3.5 w-3.5 stroke-[2.75]" />
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5">
+                          {isMemorized && (
+                            <span
+                              aria-hidden="true"
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#10B981]/15 text-[#059669]"
+                            >
+                              <Check className="h-3.5 w-3.5 stroke-[2.75]" />
+                            </span>
+                          )}
+                          {onToggleFavoriteAsma && (
+                            <button
+                              type="button"
+                              data-testid={`asma-fav-${entry.number}`}
+                              onClick={() => onToggleFavoriteAsma(entry.number)}
+                              aria-pressed={isFavorite}
+                              aria-label={
+                                isFavorite
+                                  ? `إزالة ${entry.name} من المفضلة`
+                                  : `إضافة ${entry.name} إلى المفضلة`
+                              }
+                              className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors ${
+                                isFavorite
+                                  ? 'border-[#FDB813] bg-amber-50 text-[#B45309]'
+                                  : 'border-sky-100 bg-white text-slate-400 hover:text-[#B45309]'
+                              }`}
+                            >
+                              <Star
+                                className={`h-3.5 w-3.5 ${isFavorite ? 'fill-current' : ''}`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       {/* Middle: Bold Sacred Name + Deep Arabic Meaning */}

@@ -345,11 +345,18 @@ export interface TrackPlaybackCallbacks {
   onAmbientStopped?: () => void;
   onTimeUpdate?: (currentTime: number, duration: number) => void;
   onCanPlay?: () => void;
+  onBufferingChange?: (buffering: boolean) => void;
+  onFallbackActivated?: (fallbackUrl: string, attemptIndex: number) => void;
+  fallbackUrls?: string[];
+  initialTimeSeconds?: number;
+  volume?: number;
 }
 
 class DayFlowSoundEngine {
   private adhanAudio: HTMLAudioElement | null = null;
   private mediaAudio: HTMLAudioElement | null = null;
+  private trackVolume = 0.92;
+  private pendingSeekSeconds: number | null = null;
   private ambientNodes: {
     masterGain: GainNode;
     noiseSource: AudioBufferSourceNode;
@@ -481,9 +488,38 @@ class DayFlowSoundEngine {
     this.ambientNodes = null;
   }
 
+  public getTrackVolume(): number {
+    return this.trackVolume;
+  }
+
+  public setTrackVolume(volume: number): void {
+    if (!Number.isFinite(volume)) return;
+    const clamped = Math.max(0, Math.min(1, volume));
+    this.trackVolume = clamped;
+    if (this.mediaAudio) {
+      try {
+        this.mediaAudio.volume = clamped;
+      } catch {
+        // Ignore volume errors
+      }
+    }
+  }
+
+  public getTrackCurrentTime(): number {
+    if (!this.mediaAudio) return 0;
+    return Number.isFinite(this.mediaAudio.currentTime) ? this.mediaAudio.currentTime : 0;
+  }
+
+  public isTrackPaused(): boolean {
+    if (!this.mediaAudio) return true;
+    return Boolean(this.mediaAudio.paused);
+  }
+
   /**
-   * Plays a direct MP3 track (Quran Ayah, Naqshbandi Ibtihal, or Asma Al-Husna)
+   * Plays a direct MP3 track (Quran Surah/Ayah, Naqshbandi Ibtihal, or Asma Al-Husna)
    * and respectfully stops any running Ambient Sound, Adhan, or previous track first.
+   * Automatically advances through fallbackUrls on the same unlocked HTMLAudioElement
+   * to preserve mobile browser user-gesture playback permission.
    */
   public startTrack(audioUrl: string, callbacks?: TrackPlaybackCallbacks): boolean {
     unlockAudioImmediately();
@@ -498,51 +534,171 @@ class DayFlowSoundEngine {
     this.stopAdhan();
     this.stopTrack();
 
+    if (typeof callbacks?.volume === 'number' && Number.isFinite(callbacks.volume)) {
+      this.trackVolume = Math.max(0, Math.min(1, callbacks.volume));
+    }
+
+    if (
+      typeof callbacks?.initialTimeSeconds === 'number' &&
+      Number.isFinite(callbacks.initialTimeSeconds) &&
+      callbacks.initialTimeSeconds > 0
+    ) {
+      this.pendingSeekSeconds = callbacks.initialTimeSeconds;
+    } else {
+      this.pendingSeekSeconds = null;
+    }
+
     if (typeof window === 'undefined' || typeof Audio === 'undefined') {
+      this.pendingSeekSeconds = null;
       callbacks?.onError?.();
       return false;
     }
 
+    const candidates = Array.from(
+      new Set([audioUrl, ...(callbacks?.fallbackUrls ?? [])].filter((u) => typeof u === 'string' && u.length > 0))
+    );
+    let candidateIdx = 0;
+
     try {
-      const audio = new Audio(audioUrl);
+      const audio = new Audio();
       audio.preload = 'auto';
-      audio.volume = 0.92;
+      audio.volume = this.trackVolume;
+      this.mediaAudio = audio;
+
       const emitTime = () => {
+        if (this.mediaAudio !== audio) return;
         const dur = Number.isFinite(audio.duration) ? audio.duration : 0;
         callbacks?.onTimeUpdate?.(audio.currentTime || 0, dur);
       };
+
+      const tryNextCandidateOrFail = (): void => {
+        if (this.mediaAudio !== audio) return;
+        candidateIdx += 1;
+        if (candidateIdx < candidates.length) {
+          const nextUrl = candidates[candidateIdx];
+          callbacks?.onBufferingChange?.(true);
+          callbacks?.onFallbackActivated?.(nextUrl, candidateIdx);
+          try {
+            audio.src = nextUrl;
+            audio.load();
+            const retryPlay = audio.play();
+            if (retryPlay && typeof retryPlay.catch === 'function') {
+              retryPlay.catch((err: unknown) => {
+                if (this.mediaAudio !== audio) return;
+                if (err instanceof Error && err.name === 'AbortError') return;
+                tryNextCandidateOrFail();
+              });
+            }
+            return;
+          } catch {
+            tryNextCandidateOrFail();
+            return;
+          }
+        }
+        this.mediaAudio = null;
+        this.pendingSeekSeconds = null;
+        callbacks?.onError?.();
+      };
+
       audio.ontimeupdate = emitTime;
-      audio.onloadedmetadata = emitTime;
+      audio.onloadedmetadata = () => {
+        if (this.mediaAudio !== audio) return;
+        if (this.pendingSeekSeconds !== null) {
+          const dur = audio.duration;
+          if (Number.isFinite(dur) && dur > 0) {
+            audio.currentTime = Math.max(0, Math.min(dur - 0.25, this.pendingSeekSeconds));
+          }
+          this.pendingSeekSeconds = null;
+        }
+        emitTime();
+      };
       audio.oncanplay = () => {
+        if (this.mediaAudio !== audio) return;
+        callbacks?.onBufferingChange?.(false);
         emitTime();
         callbacks?.onCanPlay?.();
+      };
+      audio.onplaying = () => {
+        if (this.mediaAudio !== audio) return;
+        callbacks?.onBufferingChange?.(false);
+        emitTime();
+        callbacks?.onCanPlay?.();
+      };
+      audio.onwaiting = () => {
+        if (this.mediaAudio !== audio) return;
+        callbacks?.onBufferingChange?.(true);
+      };
+      audio.onstalled = () => {
+        if (this.mediaAudio !== audio) return;
+        callbacks?.onBufferingChange?.(true);
       };
       audio.onended = () => {
         if (this.mediaAudio === audio) {
           this.mediaAudio = null;
         }
+        this.pendingSeekSeconds = null;
         callbacks?.onEnded?.();
       };
       audio.onerror = () => {
-        if (this.mediaAudio === audio) {
-          this.mediaAudio = null;
-        }
-        callbacks?.onError?.();
+        if (this.mediaAudio !== audio) return;
+        tryNextCandidateOrFail();
       };
 
-      this.mediaAudio = audio;
+      audio.src = candidates[0];
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          if (this.mediaAudio === audio) {
-            this.mediaAudio = null;
-          }
-          callbacks?.onError?.();
+        playPromise.catch((err: unknown) => {
+          if (this.mediaAudio !== audio) return;
+          if (err instanceof Error && err.name === 'AbortError') return;
+          tryNextCandidateOrFail();
         });
       }
       return true;
     } catch {
+      this.pendingSeekSeconds = null;
       callbacks?.onError?.();
+      return false;
+    }
+  }
+
+  public switchActiveTrackUrl(nextUrl: string): boolean {
+    if (!this.mediaAudio) return false;
+    try {
+      this.mediaAudio.src = nextUrl;
+      this.mediaAudio.load();
+      const playPromise = this.mediaAudio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public pauseTrack(): boolean {
+    if (!this.mediaAudio) return false;
+    try {
+      this.mediaAudio.pause();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public resumeTrack(onError?: () => void): boolean {
+    if (!this.mediaAudio) return false;
+    unlockAudioImmediately();
+    try {
+      const playPromise = this.mediaAudio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((err: unknown) => {
+          if (err instanceof Error && err.name === 'AbortError') return;
+          onError?.();
+        });
+      }
+      return true;
+    } catch {
       return false;
     }
   }
@@ -552,21 +708,33 @@ class DayFlowSoundEngine {
     const duration = this.mediaAudio.duration;
     if (Number.isFinite(duration) && duration > 0) {
       this.mediaAudio.currentTime = Math.max(0, Math.min(duration, seconds));
+      this.pendingSeekSeconds = null;
+    } else {
+      this.pendingSeekSeconds = Math.max(0, seconds);
     }
   }
 
   public stopTrack(): void {
+    this.pendingSeekSeconds = null;
     if (this.mediaAudio) {
-      try {
-        this.mediaAudio.ontimeupdate = null;
-        this.mediaAudio.onloadedmetadata = null;
-        this.mediaAudio.oncanplay = null;
-        this.mediaAudio.pause();
-        this.mediaAudio.currentTime = 0;
-      } catch {
-        // Ignore pause errors
-      }
+      const target = this.mediaAudio;
       this.mediaAudio = null;
+      try {
+        target.ontimeupdate = null;
+        target.onloadedmetadata = null;
+        target.oncanplay = null;
+        target.onplaying = null;
+        target.onwaiting = null;
+        target.onstalled = null;
+        target.onended = null;
+        target.onerror = null;
+        target.pause();
+        target.currentTime = 0;
+        target.removeAttribute('src');
+        target.load();
+      } catch {
+        // Ignore pause/reset errors
+      }
     }
   }
 
