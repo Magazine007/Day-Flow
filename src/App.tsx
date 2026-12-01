@@ -1613,10 +1613,53 @@ export default function App() {
             </button>
           </div>
         </div>
+
       </header>
+
+      {/* DAYFLOW Welcome Section */}
+      <section
+        dir={t.dir}
+        className="mx-auto mt-5 max-w-6xl overflow-hidden rounded-3xl border border-sky-200/60 bg-gradient-to-br from-[#0F2C59] via-[#164477] to-[#0F2C59] px-5 py-9 text-center shadow-lg sm:px-8 sm:py-12"
+      >
+        <div className="flex flex-col items-center">
+          <DayFlowLogoMark size="md" className="animate-sun-pulse" />
+
+          <h1 className="mt-3 text-3xl font-extrabold tracking-wide text-white sm:text-4xl">
+            DAYFLOW
+          </h1>
+
+          <p className="mt-2 text-sm font-bold text-[#FDB813] sm:text-base">
+            {lang === 'en'
+              ? 'An organized life, with a better balance'
+              : 'حياة منظمة .. بتوازن أروع'}
+          </p>
+
+          <h2 className="mt-6 text-xl font-bold text-white sm:text-2xl">
+            {greetingInfo.greeting}
+          </h2>
+
+          <p className="mt-2 max-w-xl text-sm leading-7 text-sky-100 sm:text-base">
+            {greetingInfo.subtitle}
+          </p>
+
+         
+          <div className="mt-6">
+            <PwaInstallHeaderButton
+              visible={pwaInstall.canPromptInstall}
+              lang={lang}
+              onClick={() => {
+                playNavSound();
+                void pwaInstall.promptInstall();
+              }}
+            />
+          </div>
+
+        </div>
+      </section>
 
       {/* Main Responsive Content */}
       <main id="top" className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:pt-8">
+
         <PwaOfflineBanner isOnline={isOnline} lang={lang} />
         {persistenceError && (
           <div
